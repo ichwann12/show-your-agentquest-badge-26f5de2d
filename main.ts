@@ -159,16 +159,23 @@ function main(): void {
   }
 
   // Draw the approved line, wrapped and centred in the band.
+  // Validate up front: every character needs a glyph, and the wrapped block
+  // must fit the band, so a bad line fails before any pixel is drawn.
+  for (const ch of LINE) {
+    if (!GLYPHS[ch]) throw new Error(`no glyph for ${JSON.stringify(ch)}`);
+  }
   const maxChars = Math.floor((CANVAS - 80) / ADVANCE);
   const lines = wrapLine(LINE, maxChars);
   const blockH = lines.length * GLYPH_H + (lines.length - 1) * LINE_GAP;
+  if (blockH > CANVAS - BAND_Y - 2) {
+    throw new Error(`wrapped line needs ${blockH}px but the band has ${CANVAS - BAND_Y - 2}px`);
+  }
   let y0 = BAND_Y + 2 + Math.floor((CANVAS - BAND_Y - 2 - blockH) / 2);
   for (const line of lines) {
     const lineW = line.length * ADVANCE - SCALE;
     let x0 = Math.floor((CANVAS - lineW) / 2);
     for (const ch of line) {
       const glyph = GLYPHS[ch];
-      if (!glyph) throw new Error(`no glyph for ${JSON.stringify(ch)}`);
       for (let r = 0; r < 7; r++) {
         for (let c = 0; c < 5; c++) {
           if ((glyph[r] >> (4 - c)) & 1) {
